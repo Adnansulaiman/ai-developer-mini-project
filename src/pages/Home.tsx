@@ -1,13 +1,24 @@
-import RecipeCarousel from "../components/RecipeCarousel";
 import { useState, useEffect } from "react";
-import { Input } from "../components/ui/input";
-import { Button } from "../components/ui/button";
 import { useDebounce } from "../hooks/useDebounce";
 import { searchRecipes, type Meal } from "../api/recipesApi";
-import { FaRegHeart, FaHeart } from "react-icons/fa6";
-import { useFavorites } from "../context/FavoritesContext";
-import { Link } from "react-router-dom";
 import { Skeleton } from "../components/ui/skeleton";
+import { Button } from "../components/ui/button";
+import RecipeCarousel from "../components/RecipeCarousel";
+import { useFavorites } from "../context/FavoritesContext";
+import { MultiSelect } from "../components/ui/multi-select";
+
+const INGREDIENTS = [
+  "Chicken",
+  "Beef",
+  "Pork",
+  "Fish",
+  "Egg",
+  "Cheese",
+  "Tomato",
+  "Onion",
+  "Garlic",
+  "Potato",
+];
 
 export default function Home() {
   const [search, setSearch] = useState("");
@@ -18,57 +29,54 @@ export default function Home() {
   const [error, setError] = useState("");
 
   const [trendingRecipes, setTrendingRecipes] = useState<Meal[]>([]);
+  const [selectedIngredients, setSelectedIngredients] = useState<string[]>([]);
 
-  useEffect(() => {
-    // Initial load
-    const loadDefaultRecipes = async () => {
-      setLoading(true);
-      const data = await searchRecipes("chicken");
+  const fetchRecipes = async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const query = [
+        debouncedSearch, // Include the debounced search term
+        ...selectedIngredients,
+      ]
+        .filter(Boolean) // Remove empty values
+        .join(",");
+      const data = await searchRecipes(query || "chicken"); // Default to "chicken" if no query
       setResults(data);
+    } catch (err) {
+      setError("Failed to fetch recipes. Please try again.");
+    } finally {
       setLoading(false);
-    };
-    loadDefaultRecipes();
-  }, []);
-
-  useEffect(() => {
-    if (!debouncedSearch) return;
-    const fetchRecipes = async () => {
-      setLoading(true);
-      const data = await searchRecipes(debouncedSearch);
-      setResults(data);
-      setLoading(false);
-    };
-    fetchRecipes();
-  }, [debouncedSearch]);
-
-  useEffect(() => {
-    const fetchTrendingRecipes = async () => {
-      const data = await searchRecipes("chicken"); // Example query for trending recipes
-      setTrendingRecipes(data?.slice(0, 5) || []); // Limit to 5 trending recipes
-      setError(data ? "" : "Failed to fetch trending recipes");
-    };
-    fetchTrendingRecipes();
-  }, []);
-
-  const handleFavoriteToggle = (recipe: Meal) => {
-    if (isFavorite(recipe.idMeal)) {
-      removeFavorite(recipe.idMeal);
-    } else {
-      addFavorite(recipe);
     }
+  };
+
+  // Fetch recipes when selected ingredients or debounced search term changes
+  useEffect(() => {
+    fetchRecipes();
+  }, [debouncedSearch, selectedIngredients]);
+
+  const handleRetry = () => {
+    fetchRecipes();
   };
 
   return (
     <div>
       <RecipeCarousel recipes={trendingRecipes} />
+
       <h2 className="text-2xl font-bold mb-6 text-center">Find a Recipe</h2>
       <div className="max-w-xl mx-auto mb-8">
-        <Input
+        <input
           type="text"
           placeholder="Search recipes..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="w-full"
+          className="w-full p-2 border rounded-md mb-4"
+        />
+        <MultiSelect
+          options={INGREDIENTS}
+          selected={selectedIngredients}
+          onChange={setSelectedIngredients}
+          placeholder="Select ingredients..."
         />
       </div>
 
@@ -79,49 +87,48 @@ export default function Home() {
           ))}
         </div>
       )}
-      {error && <div className="text-center text-red-500">{error}</div>}
 
-      {/* Grid of Recipe Cards */}
-      <div className="grid gap-6 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-        {results.length === 0 && !loading && !error ? (
-          <div className="col-span-full text-center text-gray-500">
-            No recipes found.
-          </div>
-        ) : (
-          results.map((recipe) => (
+      {error && (
+        <div className="text-center text-red-500">
+          <p>{error}</p>
+          <Button onClick={handleRetry} className="mt-4">
+            Retry
+          </Button>
+        </div>
+      )}
+
+      {!loading && !error && results.length > 0 && (
+        <div className="grid gap-6 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+          {results.map((recipe) => (
             <div
-              key={recipe?.idMeal}
+              key={recipe.idMeal}
               className="glass p-4 flex flex-col items-center"
             >
               <img
-                src={recipe?.strMealThumb}
-                alt={recipe?.strMeal}
+                src={recipe.strMealThumb}
+                alt={recipe.strMeal}
                 className="w-full h-40 object-cover rounded-md mb-4"
               />
               <h3 className="font-semibold text-lg mb-2 text-center">
                 {recipe.strMeal}
               </h3>
-              <Link
-                to={`/recipe/${recipe.idMeal}`}
-                // className="text-blue-500 underline"
-              >
-                <Button
+              <Button
                 variant="outline"
-                className="mt-auto cursor-pointer"
+                className="mt-auto"
+                onClick={() =>
+                  isFavorite(recipe.idMeal)
+                    ? removeFavorite(recipe.idMeal)
+                    : addFavorite(recipe)
+                }
               >
-                View Details
+                {isFavorite(recipe.idMeal)
+                  ? "Remove from Favorites"
+                  : "Add to Favorites"}
               </Button>
-              </Link>
-              <div
-                className="absolute top-2 right-2 cursor-pointer"
-                onClick={() => handleFavoriteToggle(recipe)}
-              >
-                {isFavorite(recipe.idMeal) ? <FaHeart /> : <FaRegHeart />}
-              </div>
             </div>
-          ))
-        )}
-      </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
