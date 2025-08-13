@@ -1,11 +1,19 @@
-import { Button } from "./components/ui/button"
+import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import Home from "./pages/Home";
+import Favorites from "./pages/Favorites";
+import RecipeDetails from "./pages/RecipeDetails";
+import Layout from "./components/Layout";
 
-function App() {
+export default function App() {
   return (
-    <div className="flex min-h-svh flex-col items-center justify-center">
-      <Button>Click me</Button>
-    </div>
-  )
+    <Router>
+      <Layout>
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/favorites" element={<Favorites />} />
+          <Route path="/recipe/:id" element={<RecipeDetails />} />
+        </Routes>
+      </Layout>
+    </Router>
+  );
 }
-
-export default App
