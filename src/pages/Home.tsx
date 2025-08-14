@@ -50,6 +50,20 @@ export default function Home() {
     }
   };
 
+  // Fetch trending recipes on mount
+  useEffect(() => {
+    const fetchTrendingRecipes = async () => {
+      try {
+        const data = await searchRecipes("chicken"); // Replace "trending" with the appropriate query
+        setTrendingRecipes(data?.slice(0, 5) || []); // Limit to 10 trending recipes
+      } catch (err) {
+        console.error("Failed to fetch trending recipes:", err);
+      }
+    };
+
+    fetchTrendingRecipes();
+  }, []);
+
   // Fetch recipes when selected ingredients or debounced search term changes
   useEffect(() => {
     fetchRecipes();

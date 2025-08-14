@@ -1,12 +1,11 @@
 import { type ReactNode, useState } from "react";
 import { Sheet, SheetTrigger, SheetContent } from "./ui/sheet";
 import { Button } from "./ui/button";
-import { FaHome, FaBookOpen, FaHeart, FaInfoCircle, FaBars } from "react-icons/fa";
+import { FaHome, FaHeart, FaInfoCircle, FaBars } from "react-icons/fa";
 import { Link, useLocation } from "react-router-dom";
 
 const navLinks = [
 	{ name: "Home", to: "/", icon: <FaHome /> },
-	{ name: "Browse Recipes", to: "/browse", icon: <FaBookOpen /> },
 	{ name: "Favorites", to: "/favorites", icon: <FaHeart /> },
 	{ name: "About", to: "/about", icon: <FaInfoCircle /> },
 ];

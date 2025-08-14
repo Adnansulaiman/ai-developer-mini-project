@@ -2,14 +2,17 @@ import { Swiper, SwiperSlide } from "swiper/react";
 import { Pagination, Navigation } from "swiper/modules";
 import { Card, CardHeader, CardTitle, CardContent, CardFooter } from "../components/ui/card";
 import { Button } from "../components/ui/button";
+import {type Meal } from "../api/recipesApi";
 
-interface Recipe {
-  idMeal: string;
-  strMeal: string;
-  strMealThumb: string;
+interface RecipeCarouselProps {
+  recipes: Meal[];
 }
 
-export default function RecipeCarousel({ recipes }: { recipes: Recipe[] }) {
+const RecipeCarousel = ({ recipes }: RecipeCarouselProps) => {
+  if (recipes.length === 0) {
+    return <div>No trending recipes available.</div>;
+  }
+
   return (
     <div className="my-8">
       <h2 className="text-2xl font-bold mb-4 text-center">Trending Recipes</h2>
@@ -52,4 +55,6 @@ export default function RecipeCarousel({ recipes }: { recipes: Recipe[] }) {
       </Swiper>
     </div>
   );
-}
+};
+
+export default RecipeCarousel;
